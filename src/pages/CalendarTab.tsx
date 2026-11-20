@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { ChevronLeft, ChevronRight, RefreshCw } from 'lucide-react';
+import { ChevronLeft, ChevronRight, RefreshCw, Share2 } from 'lucide-react';
 import type {
   CalendarDayCell,
   EditableDayStatus,
@@ -8,6 +8,7 @@ import type {
 } from '../domains/office/types';
 import { WEEKDAY_ORDER } from '../domains/office/types';
 import { cycleDayStatus, formatMonthKey, planOfficeDays, type PlanStrategy } from '../domains/office/officeEngine';
+import { renderCalendarImage, shareCalendarImage, buildShareSummary } from '../domains/office/shareImage';
 import type { LanguageCode, TranslationDictionary } from '../domains/i18n';
 import { formatMessage } from '../domains/i18n';
 
@@ -40,6 +41,7 @@ export const CalendarTab: React.FC<CalendarTabProps> = ({
 }) => {
   const [pickerOpen, setPickerOpen] = useState(false);
   const [pickerYear, setPickerYear] = useState(year);
+  const [sharing, setSharing] = useState(false);
 
   const weekdayLabels: Record<WeekdayKey, string> = {
     mon: t.dayMon,
@@ -80,6 +82,39 @@ export const CalendarTab: React.FC<CalendarTabProps> = ({
     gray: 'bg-slate-700/30 text-slate-400 border-slate-700',
     yellow: 'bg-amber-200/20 text-amber-100 border-amber-200/40',
     green: 'bg-emerald-400/20 text-emerald-200 border-emerald-400/40',
+  };
+
+  const shareLabels = {
+    weekdays: weekdayLabels,
+    attended: t.infoAttended,
+    required: t.infoRequired,
+    remaining: t.shareRemaining,
+    workingDays: t.infoWorkingDays,
+  };
+
+  const handleShare = async () => {
+    if (sharing) return;
+    setSharing(true);
+    try {
+      const blob = await renderCalendarImage({
+        year,
+        month,
+        cells,
+        metrics,
+        todayStr,
+        labels: shareLabels,
+      });
+      const summary = buildShareSummary(year, month, metrics, shareLabels);
+      await shareCalendarImage(
+        blob,
+        `office-calendar-${summary.title}.png`,
+        [summary.title, ...summary.lines].join('\n')
+      );
+    } catch (err) {
+      console.error('Failed to share calendar image', err);
+    } finally {
+      setSharing(false);
+    }
   };
 
   const handlePlan = (strategy: PlanStrategy) => {
@@ -293,15 +328,28 @@ export const CalendarTab: React.FC<CalendarTabProps> = ({
         </span>
       </div>
 
-      <button
-        type="button"
-        data-testid="btn-force-remeasure"
-        onClick={onForceRemeasure}
-        className="mt-auto flex items-center justify-center gap-1.5 py-2 rounded-xl text-xs font-semibold bg-slate-800 hover:bg-slate-700 text-slate-200"
-      >
-        <RefreshCw className="w-3.5 h-3.5" />
-        <span>{t.remeasureNowBtn}</span>
-      </button>
+      <div className="mt-auto grid grid-cols-2 gap-2">
+        <button
+          type="button"
+          data-testid="btn-force-remeasure"
+          onClick={onForceRemeasure}
+          className="flex items-center justify-center gap-1.5 py-2 rounded-xl text-xs font-semibold bg-slate-800 hover:bg-slate-700 text-slate-200"
+        >
+          <RefreshCw className="w-3.5 h-3.5" />
+          <span>{t.remeasureNowBtn}</span>
+        </button>
+        <button
+          type="button"
+          data-testid="btn-share-calendar"
+          title={t.shareTitle}
+          onClick={handleShare}
+          disabled={sharing}
+          className="flex items-center justify-center gap-1.5 py-2 rounded-xl text-xs font-semibold bg-emerald-500/20 text-emerald-200 border border-emerald-500/40 hover:bg-emerald-500/30 disabled:opacity-50"
+        >
+          <Share2 className="w-3.5 h-3.5" />
+          <span>{t.shareBtn}</span>
+        </button>
+      </div>
     </div>
   );
 };

@@ -35,6 +35,9 @@ export interface TranslationDictionary {
   legendGreen: string;
   workingDaysCount: string;
   quickAssignLabel: string;
+  shareBtn: string;
+  shareTitle: string;
+  shareRemaining: string;
   // Settings Tab
   profileSectionTitle: string;
   selectProfileLabel: string;
@@ -118,6 +121,9 @@ const VI_DICT: TranslationDictionary = {
   legendGreen: 'Xanh lá: Lên VP',
   workingDaysCount: '{work} ngày làm việc',
   quickAssignLabel: 'Phân bổ nhanh',
+  shareBtn: 'Chia sẻ',
+  shareTitle: 'Chia sẻ lịch tháng này dưới dạng ảnh',
+  shareRemaining: 'Còn cần lên VP',
   profileSectionTitle: 'Nhân viên',
   selectProfileLabel: 'Chọn loại nhân viên',
   createNewProfileBtn: 'Tạo hồ sơ mới',
@@ -200,6 +206,9 @@ const EN_DICT: TranslationDictionary = {
   legendGreen: 'Green: Office',
   workingDaysCount: '{work} working days',
   quickAssignLabel: 'Quick assign',
+  shareBtn: 'Share',
+  shareTitle: 'Share this month\'s calendar as an image',
+  shareRemaining: 'Office days still needed',
   profileSectionTitle: 'Employee',
   selectProfileLabel: 'Select employee profile',
   createNewProfileBtn: 'New Profile',

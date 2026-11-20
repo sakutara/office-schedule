@@ -260,3 +260,13 @@ describe('Lockdown picker exclusions', () => {
     expect(screen.getByTestId('lockdown-pick-2026-11-24')).toBeDisabled(); // Culture Day
   });
 });
+
+describe('Calendar share button', () => {
+  it('renders the share button on the calendar tab next to the remeasure button', async () => {
+    const user = userEvent.setup();
+    render(<App initialTodayStr="2026-10-21" />);
+    await user.click(screen.getByTestId('tab-btn-calendar'));
+    expect(screen.getByTestId('btn-share-calendar')).toHaveTextContent('Chia sẻ');
+    expect(screen.getByTestId('btn-force-remeasure')).toBeInTheDocument();
+  });
+});
