@@ -71,9 +71,7 @@ export const MainTab: React.FC<MainTabProps> = ({
 
   // On a lockdown day remote work is shown as a plain status (never an office check-in state).
   const shownStatus: EditableDayStatus | undefined = isLockdownToday
-    ? todayCell?.effectiveState === 'leave'
-      ? 'leave'
-      : 'work'
+    ? 'leave'
     : todayStatus;
 
   // Off days (lockdown, holidays, leave) from today to two months ahead, max 10

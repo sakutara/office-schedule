@@ -210,10 +210,24 @@ export function buildMonthCalendarDays(
       continue;
     }
 
-    const isLockdown = lockdown.has(dateStr);
-    let rawOverride = dayLogs[dateStr];
-    // Office closed: only leave or remote is possible.
-    if (isLockdown && (rawOverride === 'office' || rawOverride === 'planned')) rawOverride = 'work';
+    // Office shutdown is a day off like a holiday: not a working day, not editable.
+    if (lockdown.has(dateStr)) {
+      cells.push({
+        dateStr,
+        dayOfMonth: day,
+        weekdayKey,
+        effectiveState: 'off',
+        color: 'gray',
+        isEditable: false,
+        isPlanned: false,
+        isUpcoming: false,
+        isPriorityDay: false,
+        isLockdown: true,
+      });
+      continue;
+    }
+
+    const rawOverride = dayLogs[dateStr];
     // Planned days that were never confirmed fall back to remote once the day has passed.
     // Legacy future 'office' entries count as planned.
     const isUpcoming = dateStr > todayStr;
@@ -234,7 +248,6 @@ export function buildMonthCalendarDays(
         isPlanned: false,
         isUpcoming,
         isPriorityDay,
-        isLockdown,
       });
     } else if (override === 'office' || override === 'planned') {
       cells.push({
@@ -247,7 +260,6 @@ export function buildMonthCalendarDays(
         isPlanned: planned,
         isUpcoming,
         isPriorityDay,
-        isLockdown,
       });
     } else {
       cells.push({
@@ -261,7 +273,6 @@ export function buildMonthCalendarDays(
         isRemoteConfirmed: override === 'remote',
         isUpcoming,
         isPriorityDay,
-        isLockdown,
       });
     }
   }
@@ -282,7 +293,10 @@ export function calculateMonthlyProgress(
   const cells = buildMonthCalendarDays(year, month, profile, holidays, dayLogs, todayStr, lockdownDates);
 
   const leaveDaysCount = cells.filter((c) => c.effectiveState === 'leave').length;
-  const effectiveWorkingDays = Math.max(0, measuredWorkingDays - leaveDaysCount);
+  // Shutdown days are days off: they never count as working days.
+  const shutdownDaysCount = cells.filter((c) => c.isLockdown).length;
+  const baseWorkingDays = Math.max(0, measuredWorkingDays - shutdownDaysCount);
+  const effectiveWorkingDays = Math.max(0, baseWorkingDays - leaveDaysCount);
   const requiredOfficeDays = calculateRequiredOfficeDays(profile, effectiveWorkingDays);
 
   const attendedOfficeDays = cells.filter((c) => c.effectiveState === 'office' && !c.isPlanned).length;
@@ -306,7 +320,7 @@ export function calculateMonthlyProgress(
   );
 
   return {
-    workingDaysInMonth: measuredWorkingDays,
+    workingDaysInMonth: baseWorkingDays,
     leaveDaysCount,
     effectiveWorkingDays,
     requiredOfficeDays,
@@ -379,11 +393,6 @@ export function cycleDayStatus(
   }
   if (current === 'work') return 'planned';
   return current === 'planned' ? 'leave' : 'work';
-}
-
-/** Locked day cycle: only leave <-> remote work. */
-export function cycleLockdownDayStatus(current: EditableDayStatus): EditableDayStatus {
-  return current === 'leave' ? 'work' : 'leave';
 }
 
 /** Adds dates (never in the past) to the sorted, de-duplicated lockdown list. */

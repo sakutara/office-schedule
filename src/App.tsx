@@ -258,11 +258,9 @@ export const App: React.FC<AppProps> = ({ initialTodayStr }) => {
 
   const handleSetDayStatus = (dateStr: string, status: EditableDayStatus) => {
     updateStateAndPersist((prev) => {
-      // Office closed: a lockdown day can only be leave or remote.
-      const locked = prev.lockdownDates.includes(dateStr);
-      const next: EditableDayStatus =
-        locked && (status === 'office' || status === 'planned') ? 'work' : status;
-      return { ...prev, dayLogs: { ...prev.dayLogs, [dateStr]: next } };
+      // Office shutdown is a day off: its status cannot be changed.
+      if (prev.lockdownDates.includes(dateStr)) return prev;
+      return { ...prev, dayLogs: { ...prev.dayLogs, [dateStr]: status } };
     });
   };
 
@@ -270,12 +268,9 @@ export const App: React.FC<AppProps> = ({ initialTodayStr }) => {
     updateStateAndPersist((prev) => {
       const fresh = dates.filter((d) => d >= todayStr && !prev.lockdownDates.includes(d));
       if (fresh.length === 0) return prev;
-      const leave: Record<string, EditableDayStatus> = {};
-      for (const d of fresh) leave[d] = 'leave';
       return {
         ...prev,
         lockdownDates: addLockdownDates(prev.lockdownDates, fresh, todayStr),
-        dayLogs: { ...prev.dayLogs, ...leave },
       };
     });
   };

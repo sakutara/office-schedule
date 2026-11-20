@@ -16,7 +16,6 @@ import {
   cycleDayStatus,
   HOLIDAY_SOURCE_VERSION,
   addLockdownDates,
-  cycleLockdownDayStatus,
   listUpcomingOffDays,
 } from '../src/domains/office/officeEngine';
 import { getBuiltInVietnamHolidays, setHolidayData } from '../src/domains/office/vietnamHolidays';
@@ -276,6 +275,19 @@ describe('Vietnam holiday source & office lockdown', () => {
     expect(shouldRemeasureMonth(old, schedule, now)).toBe(true);
   });
 
+  it('shutdown days are days off: gray, not editable, not counted as working days', () => {
+    const profile = createDefaultProfiles()[0];
+    const lock = ['2026-10-26', '2026-10-27'];
+    const cells = buildMonthCalendarDays(2026, 10, profile, [], {}, '2026-10-21', lock);
+    const c = cells.find((x) => x.dateStr === '2026-10-26')!;
+    expect(c.color).toBe('gray');
+    expect(c.isEditable).toBe(false);
+    const base = calculateMonthlyProgress(2026, 10, profile, 22, [], {}, '2026-10-21', []);
+    const withShutdown = calculateMonthlyProgress(2026, 10, profile, 22, [], {}, '2026-10-21', lock);
+    expect(withShutdown.workingDaysInMonth).toBe(base.workingDaysInMonth - 2);
+    expect(withShutdown.leaveDaysCount).toBe(0);
+  });
+
   it('lockdown days can never be office/planned and are excluded from planning', () => {
     const profile = createDefaultProfiles()[0];
     const logs: DayLogMap = { '2026-10-26': 'office', '2026-10-27': 'planned' };
@@ -283,15 +295,13 @@ describe('Vietnam holiday source & office lockdown', () => {
     const cells = buildMonthCalendarDays(2026, 10, profile, [], logs, '2026-10-21', lock);
     const c26 = cells.find((c) => c.dateStr === '2026-10-26')!;
     expect(c26.isLockdown).toBe(true);
-    expect(c26.effectiveState).toBe('work');
+    expect(c26.effectiveState).toBe('off');
     const plan = planOfficeDays(cells, 30, 0, 'start', '2026-10-21');
     expect(plan['2026-10-26']).toBeUndefined();
     expect(plan['2026-10-27']).toBeUndefined();
   });
 
-  it('cycles lockdown days between leave and remote only, and rejects past dates', () => {
-    expect(cycleLockdownDayStatus('leave')).toBe('work');
-    expect(cycleLockdownDayStatus('work')).toBe('leave');
+  it('rejects past shutdown dates', () => {
     expect(addLockdownDates(['2026-12-24'], ['2026-12-23', '2026-10-01'], '2026-10-21')).toEqual([
       '2026-12-23',
       '2026-12-24',

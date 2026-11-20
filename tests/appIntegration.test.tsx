@@ -205,12 +205,11 @@ describe('Full App UI Integration Tests (MainTab, CalendarTab, SettingsTab, TopP
     expect(screen.getByTestId('lockdown-item-2026-10-23')).toBeInTheDocument();
 
     await user.click(screen.getByTestId('tab-btn-calendar'));
-    expect(screen.getByTestId('cal-day-2026-10-22')).toHaveAttribute('data-state', 'leave');
-    // Locked day toggles leave <-> remote only
+    // Shutdown day is a gray day off and cannot be toggled
+    expect(screen.getByTestId('cal-day-2026-10-22')).toHaveAttribute('data-state', 'off');
+    expect(screen.getByTestId('cal-day-2026-10-22')).toHaveAttribute('data-color', 'gray');
     await user.click(screen.getByTestId('cal-day-2026-10-22'));
-    expect(screen.getByTestId('cal-day-2026-10-22')).toHaveAttribute('data-state', 'work');
-    await user.click(screen.getByTestId('cal-day-2026-10-22'));
-    expect(screen.getByTestId('cal-day-2026-10-22')).toHaveAttribute('data-state', 'leave');
+    expect(screen.getByTestId('cal-day-2026-10-22')).toHaveAttribute('data-state', 'off');
 
     await user.click(screen.getByTestId('tab-btn-settings'));
     await user.click(screen.getByTestId('btn-remove-lockdown-2026-10-22'));
@@ -235,12 +234,6 @@ describe('Full App UI Integration Tests (MainTab, CalendarTab, SettingsTab, TopP
     expect(screen.getByTestId('today-status-indicator')).toHaveAttribute('data-status', 'leave');
     expect(screen.getByTestId('off-day-2026-10-21')).toHaveAttribute('data-kind', 'lockdown');
 
-    // Turn it into remote from the calendar: still status only
-    await user.click(screen.getByTestId('tab-btn-calendar'));
-    await user.click(screen.getByTestId('cal-day-2026-10-21'));
-    await user.click(screen.getByTestId('tab-btn-main'));
-    expect(screen.queryByTestId('btn-checkin-office')).not.toBeInTheDocument();
-    expect(screen.getByTestId('today-status-indicator')).toHaveAttribute('data-status', 'work');
   });
 });
 

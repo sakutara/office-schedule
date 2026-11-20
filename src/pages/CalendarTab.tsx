@@ -7,7 +7,7 @@ import type {
   WeekdayKey,
 } from '../domains/office/types';
 import { WEEKDAY_ORDER } from '../domains/office/types';
-import { cycleDayStatus, cycleLockdownDayStatus, formatMonthKey, planOfficeDays, type PlanStrategy } from '../domains/office/officeEngine';
+import { cycleDayStatus, formatMonthKey, planOfficeDays, type PlanStrategy } from '../domains/office/officeEngine';
 import type { LanguageCode, TranslationDictionary } from '../domains/i18n';
 import { formatMessage } from '../domains/i18n';
 
@@ -259,9 +259,7 @@ export const CalendarTab: React.FC<CalendarTabProps> = ({
                       : (cell.effectiveState as EditableDayStatus);
                   onSetDayStatus(
                     cell.dateStr,
-                    cell.isLockdown
-                      ? cycleLockdownDayStatus(current)
-                      : cycleDayStatus(current, cell.dateStr, todayStr)
+                    cycleDayStatus(current, cell.dateStr, todayStr)
                   );
                 }}
                 className={`h-11 rounded-lg border text-xs flex items-center justify-center transition-colors ${
