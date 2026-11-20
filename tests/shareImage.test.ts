@@ -1,13 +1,17 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { buildShareSummary, shareCalendarImage, type ShareLabels } from '../src/domains/office/shareImage';
-import type { MonthlyProgressMetrics } from '../src/domains/office/types';
+import { buildShareSummary, isLightCell, shareCalendarImage, type ShareLabels } from '../src/domains/office/shareImage';
+import type { CalendarDayCell, MonthlyProgressMetrics } from '../src/domains/office/types';
 
 const labels: ShareLabels = {
   weekdays: { mon: 'T2', tue: 'T3', wed: 'T4', thu: 'T5', fri: 'T6', sat: 'T7', sun: 'CN' },
   attended: 'Đã lên VP',
+  planned: 'Dự định lên VP',
   required: 'Tổng ngày cần lên VP',
   remaining: 'Còn cần lên VP',
   workingDays: 'Tổng ngày làm việc',
+  legendGray: 'Xám: Nghỉ',
+  legendYellow: 'Vàng: Làm ở nhà',
+  legendGreen: 'Xanh lá: Lên VP',
 };
 
 const metrics: MonthlyProgressMetrics = {
@@ -28,6 +32,7 @@ describe('buildShareSummary', () => {
     expect(summary.title).toBe('2026-10');
     expect(summary.lines).toEqual([
       'Đã lên VP: 3/8',
+      'Dự định lên VP: 0',
       'Còn cần lên VP: 5',
       'Tổng ngày làm việc: 22',
     ]);
@@ -105,3 +110,17 @@ function restoreNavigatorProp(
     delete (navigator as unknown as Record<string, unknown>)[name];
   }
 }
+
+describe('isLightCell', () => {
+  const base: CalendarDayCell = {
+    dateStr: '2026-10-22', dayOfMonth: 22, weekdayKey: 'thu', effectiveState: 'office',
+    color: 'green', isEditable: true, isPlanned: false, isUpcoming: false, isPriorityDay: false,
+  };
+  it('draws past confirmed days solid and planned/upcoming days light', () => {
+    expect(isLightCell(base)).toBe(false);
+    expect(isLightCell({ ...base, isPlanned: true })).toBe(true);
+    expect(isLightCell({ ...base, isUpcoming: true, color: 'yellow' })).toBe(true);
+    expect(isLightCell({ ...base, isUpcoming: true, isRemoteConfirmed: true })).toBe(false);
+    expect(isLightCell({ ...base, isUpcoming: true, isEditable: false, color: 'gray' })).toBe(false);
+  });
+});

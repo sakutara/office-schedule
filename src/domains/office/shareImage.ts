@@ -5,9 +5,13 @@ import { formatMonthKey } from './officeEngine';
 export interface ShareLabels {
   weekdays: Record<WeekdayKey, string>;
   attended: string;
+  planned: string;
   required: string;
   remaining: string;
   workingDays: string;
+  legendGray: string;
+  legendYellow: string;
+  legendGreen: string;
 }
 
 export interface ShareSummary {
@@ -27,6 +31,7 @@ export function buildShareSummary(
     title,
     lines: [
       `${labels.attended}: ${metrics.attendedOfficeDays}/${metrics.requiredOfficeDays}`,
+      `${labels.planned}: ${metrics.plannedOfficeDays}`,
       `${labels.remaining}: ${metrics.remainingRequiredDays}`,
       `${labels.workingDays}: ${metrics.workingDaysInMonth}`,
     ],
@@ -35,7 +40,8 @@ export function buildShareSummary(
 
 const CANVAS_WIDTH = 1080;
 const GRID_TOP = 270;
-const SUMMARY_HEIGHT = 260;
+const SUMMARY_HEIGHT = 420;
+const LEGEND_HEIGHT = 70;
 const PADDING = 60;
 const GAP = 12;
 
@@ -44,11 +50,24 @@ const COLORS = {
   card: '#0f172a',
   text: '#f1f5f9',
   muted: '#94a3b8',
-  gray: { fill: '#334155', text: '#cbd5e1' },
-  yellow: { fill: '#fde68a', text: '#0f172a' },
-  green: { fill: '#34d399', text: '#020617' },
+  // Solid: days that have happened. Light: planned / upcoming days (same as the calendar tab).
+  solid: {
+    gray: { fill: 'rgba(51,65,85,0.8)', text: '#cbd5e1', border: '#475569' },
+    yellow: { fill: '#fde68a', text: '#0f172a', border: '#fef3c7' },
+    green: { fill: '#34d399', text: '#020617', border: '#6ee7b7' },
+  },
+  light: {
+    gray: { fill: 'rgba(51,65,85,0.3)', text: '#94a3b8', border: '#334155' },
+    yellow: { fill: 'rgba(253,230,138,0.2)', text: '#fef3c7', border: 'rgba(253,230,138,0.4)' },
+    green: { fill: 'rgba(52,211,153,0.2)', text: '#a7f3d0', border: 'rgba(52,211,153,0.4)' },
+  },
   today: '#b91c1c',
 };
+
+/** Same rule as the calendar tab: planned / upcoming editable days are drawn light. */
+export function isLightCell(cell: CalendarDayCell): boolean {
+  return (cell.isPlanned || cell.isUpcoming) && cell.isEditable && !cell.isRemoteConfirmed;
+}
 
 export interface RenderCalendarImageOptions {
   year: number;
@@ -65,7 +84,8 @@ export function renderCalendarImage(opts: RenderCalendarImageOptions): Promise<B
   const gridColWidth = (CANVAS_WIDTH - PADDING * 2 - GAP * 6) / 7;
   const leading = Math.max(0, WEEKDAY_ORDER.indexOf(opts.cells[0]?.weekdayKey ?? 'mon'));
   const rows = Math.ceil((leading + opts.cells.length) / 7);
-  const summaryTop = GRID_TOP + rows * (gridColWidth + GAP) + 30;
+  const legendTop = GRID_TOP + rows * (gridColWidth + GAP) + 20;
+  const summaryTop = legendTop + LEGEND_HEIGHT;
   const canvasHeight = Math.ceil(summaryTop + SUMMARY_HEIGHT + PADDING);
   canvas.width = CANVAS_WIDTH;
   canvas.height = canvasHeight;
@@ -106,11 +126,15 @@ export function renderCalendarImage(opts: RenderCalendarImageOptions): Promise<B
     const row = Math.floor(slot / 7);
     const x = PADDING + col * (colWidth + GAP);
     const y = gridTop + row * (cellHeight + GAP);
-    const palette = COLORS[cell.color];
+    const palette = (isLightCell(cell) ? COLORS.light : COLORS.solid)[cell.color];
 
     ctx.fillStyle = palette.fill;
     roundRect(ctx, x, y, colWidth, cellHeight, 16);
     ctx.fill();
+    ctx.strokeStyle = palette.border;
+    ctx.lineWidth = 3;
+    roundRect(ctx, x + 1.5, y + 1.5, colWidth - 3, cellHeight - 3, 15);
+    ctx.stroke();
 
     if (cell.dateStr === todayStr) {
       ctx.strokeStyle = COLORS.today;
@@ -124,6 +148,25 @@ export function renderCalendarImage(opts: RenderCalendarImageOptions): Promise<B
     ctx.fillText(String(cell.dayOfMonth), x + colWidth / 2, y + cellHeight / 2);
   });
 
+  // Legend (3 colors; light shade = planned / upcoming)
+  ctx.font = '28px system-ui, sans-serif';
+  ctx.textAlign = 'left';
+  const legend: [string, string][] = [
+    [COLORS.solid.gray.fill, labels.legendGray],
+    [COLORS.solid.yellow.fill, labels.legendYellow],
+    [COLORS.solid.green.fill, labels.legendGreen],
+  ];
+  const legendStep = (CANVAS_WIDTH - PADDING * 2) / 3;
+  legend.forEach(([fill, text], i) => {
+    const lx = PADDING + i * legendStep;
+    ctx.fillStyle = fill;
+    roundRect(ctx, lx, legendTop + 8, 28, 28, 6);
+    ctx.fill();
+    ctx.fillStyle = COLORS.muted;
+    ctx.fillText(text, lx + 40, legendTop + 24);
+  });
+  ctx.textAlign = 'center';
+
   // Summary block
   const summary = buildShareSummary(opts.year, opts.month, metrics, labels);
   ctx.fillStyle = COLORS.card;
@@ -133,7 +176,7 @@ export function renderCalendarImage(opts: RenderCalendarImageOptions): Promise<B
   ctx.fillStyle = COLORS.text;
   ctx.font = 'bold 44px system-ui, sans-serif';
   summary.lines.forEach((line, i) => {
-    ctx.fillText(line, CANVAS_WIDTH / 2, summaryTop + 60 + i * 80);
+    ctx.fillText(line, CANVAS_WIDTH / 2, summaryTop + 60 + i * 72);
   });
 
   return new Promise<Blob>((resolve, reject) => {

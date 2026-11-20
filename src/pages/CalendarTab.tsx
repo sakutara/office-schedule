@@ -8,7 +8,7 @@ import type {
 } from '../domains/office/types';
 import { WEEKDAY_ORDER } from '../domains/office/types';
 import { cycleDayStatus, formatMonthKey, planOfficeDays, type PlanStrategy } from '../domains/office/officeEngine';
-import { renderCalendarImage, shareCalendarImage, buildShareSummary } from '../domains/office/shareImage';
+import { isLightCell, renderCalendarImage, shareCalendarImage, buildShareSummary } from '../domains/office/shareImage';
 import type { LanguageCode, TranslationDictionary } from '../domains/i18n';
 import { formatMessage } from '../domains/i18n';
 
@@ -87,9 +87,13 @@ export const CalendarTab: React.FC<CalendarTabProps> = ({
   const shareLabels = {
     weekdays: weekdayLabels,
     attended: t.infoAttended,
+    planned: t.infoPlanned,
     required: t.infoRequired,
     remaining: t.shareRemaining,
     workingDays: t.infoWorkingDays,
+    legendGray: t.legendGray,
+    legendYellow: t.legendYellow,
+    legendGreen: t.legendGreen,
   };
 
   const handleShare = async () => {
@@ -298,7 +302,7 @@ export const CalendarTab: React.FC<CalendarTabProps> = ({
                   );
                 }}
                 className={`h-11 rounded-lg border text-xs flex items-center justify-center transition-colors ${
-                  (cell.isPlanned || cell.isUpcoming) && cell.isEditable && !cell.isRemoteConfirmed
+                  isLightCell(cell)
                     ? lightStyleMap[cell.color]
                     : colorStyleMap[cell.color]
                 } ${cell.isEditable ? '' : 'cursor-default'} ${
